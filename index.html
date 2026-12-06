@@ -1,0 +1,750 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mon Organisation</title>
+<style>
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #eef2f8;
+    font-family: Arial, sans-serif;
+    color: #24324a;
+}
+
+header {
+    background: linear-gradient(135deg, #172b4d, #2764d8);
+    color: white;
+    padding: 38px 25px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.12);
+    border-radius: 0 0 18px 18px;
+}
+
+header h1 {
+    margin: 0;
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+}
+
+header p {
+    margin: 10px 0 0;
+    font-size: 15px;
+    color: #dce8ff;
+    letter-spacing: 0.3px;
+}
+
+main {
+    max-width: 900px;
+    margin: auto;
+    padding: 24px 20px;
+}
+
+.card {
+    background: white;
+    padding: 24px;
+    border-radius: 18px;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 15px rgba(30,50,80,0.06);
+    border: 1px solid #e5eaf2;
+}
+
+label {
+    display: block;
+    margin: 12px 0 6px;
+    font-weight: 600;
+}
+
+input {
+    width: 100%;
+    padding: 13px;
+    border: 1px solid #ccd4e0;
+    border-radius: 10px;
+    font-size: 16px;
+    background: #fbfcfe;
+}
+
+input:focus {
+    outline: none;
+    border-color: #2764d8;
+    box-shadow: 0 0 0 3px rgba(39,100,216,0.12);
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+}
+
+.grid > div {
+    background: #f5f8ff;
+    border: 1px solid #e1e9f8;
+    border-radius: 14px;
+    padding: 18px;
+    text-align: center;
+    transition: transform 0.2s, box-shadow 0.2s;
+    box-shadow: 0 3px 10px rgba(30, 60, 100, 0.06);
+}
+
+.grid > div:hover {
+    box-shadow: 0 6px 16px rgba(30, 60, 100, 0.12);
+}
+
+.grid .result {
+    font-size: 26px;
+    margin-top: 10px;
+}
+button {
+    background: #2764d8;
+    color: white;
+    border: 0;
+    padding: 11px 17px;
+    border-radius: 9px;
+    margin-top: 10px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    transition: background 0.2s;
+}
+
+button:hover {
+    background: #194eae;
+}
+
+.btn-modifier {
+    background: #e69a27;
+}
+
+.btn-modifier:hover {
+    background: #c77b12;
+}
+
+.btn-supprimer {
+    background: #dc4545;
+}
+
+.btn-supprimer:hover {
+    background: #b92e2e;
+}
+.result {
+    font-size: 30px;
+    color: #16835c;
+    font-weight: bold;
+}
+
+.day {
+    padding: 12px 0;
+    border-bottom: 1px solid #eee;
+}
+
+.muted {
+    color: #68758a;
+    font-size: 13px;
+}
+
+@media(max-width:700px) {
+    .grid {
+        grid-template-columns: 1fr;
+    }
+
+    header {
+        padding: 28px 20px;
+    }
+
+    header h1 {
+        font-size: 26px;
+    }
+
+    .card {
+        padding: 18px;
+    }
+
+    .result {
+        font-size: 24px;
+    }
+}
+</style>
+</head>
+<body>
+<header>
+<h1>Mon Organisation</h1>
+<p>Suivi de mes heures • Organisation • Bilans</p>
+</header>
+
+<main>
+    <section class="card">
+    <h2>📌 Mon tableau de bord</h2>
+    
+    <div class="grid">
+    <div>
+  <p class="muted">📅 Cette semaine</p>
+    <div class="result" id="tableauSemaine">0 h 00</div>
+    </div>
+    
+    <div>
+  <p class="muted">🗓️ Ce mois-ci</p>
+    <div class="result" id="tableauMois">0 h 00</div>
+    </div>
+    
+    <div>
+<p class="muted">✅ Jours travaillés ce mois</p>
+    <div class="result" id="tableauJours">0</div>
+    </div>
+    </div>
+    </section>
+<section class="card">
+<h2>⏱ Mes heures de travail</h2>
+
+<label>Choisir la date</label>
+<input type="date" id="dateTravail">
+
+<p id="nomJour" class="muted"></p>
+
+<div class="grid">
+<div>
+<label>Début matin</label>
+<input type="time" id="d1" value="06:00">
+</div>
+<div>
+<label>Fin matin</label>
+<input type="time" id="f1" value="10:00">
+</div>
+<div>
+<label>Début après-midi</label>
+<input type="time" id="d2" value="14:00">
+</div>
+<div>
+<label>Fin après-midi</label>
+<input type="time" id="f2" value="16:30">
+</div>
+</div>
+
+<label>Pause à déduire (minutes)</label>
+<input type="number" id="pause" value="0" min="0">
+
+<label>Intervention exceptionnelle (minutes)</label>
+<input type="number" id="extra" value="0" min="0">
+
+<label>Motif de l'intervention</label>
+<input type="text" id="motif" placeholder="Garage, benne, contrôle technique...">
+
+<p>Total de la journée :</p>
+<div class="result" id="total">6 h 30</div>
+
+<button id="enregistrer">Enregistrer ma journée</button>
+<p class="muted" id="message"></p>
+</section>
+
+<section class="card">
+<h2>📅 Mon bilan de la semaine</h2>
+<p id="periode" class="muted"></p>
+<div class="result" id="semaine">0 h 00</div>
+<p>
+    Objectif hebdomadaire :
+    <input type="number" id="objectifHebdo" value="50" min="1" max="60" style="width:70px">
+    heures
+</p>
+<div id="ecart"></div>
+<p>
+    Heures au-dessus de mon objectif :
+    <b id="heuresEnPlus">0 h 00</b>
+</p>
+<h3>Historique de la semaine</h3>
+<div id="historique"></div>
+</section>
+
+<section class="card">
+<h2>📊 Mon bilan mensuel</h2>
+
+<label>Choisir le mois</label>
+<input type="month" id="moisChoisi">
+
+<p>Total des heures du mois :</p>
+<div class="result" id="totalMois">0 h 00</div>
+<p>Heures au-dessus de mon objectif :</p>
+<div class="result" id="heuresPlusMois">0 h 00</div>
+<p>Temps des interventions exceptionnelles :</p>
+<div class="result" id="totalExtraMois">0 h 00</div>
+<h3>Détail des interventions</h3>
+<div id="detailExtraMois">
+    Aucune intervention enregistrée.
+</div>
+<p>Jours travaillés :</p>
+<div class="result" id="joursMois">0</div>
+
+<p id="bilanMois">Aucune journée enregistrée.</p>
+</section>
+<section class="card">
+<h2>📅 Mon bilan annuel</h2>
+
+<label>Choisir l'année</label>
+<input type="number" id="anneeChoisie">
+
+<p>Total des heures de l'année :</p>
+<div class="result" id="totalAnnee">0 h 00</div>
+
+<p>Heures au-dessus de mon objectif :</p>
+<div class="result" id="heuresPlusAnnee">0 h 00</div>
+<p>Jours travaillés :</p>
+<div class="result" id="joursAnnee">0</div>
+
+<h3>Détail par mois</h3>
+<div id="detailAnnee"></div>
+<h3>Temps des interventions exceptionnelles</h3>
+<div class="result" id="totalExtraAnnee">0 h 00</div>
+
+<h3>Détail des interventions</h3>
+<div id="detailExtraAnnee">
+    Aucune intervention enregistrée.
+</div>
+<h3>📊 Mes heures par mois</h3>
+<div id="graphiqueAnnee"></div>
+</section>
+<section class="card">
+    <h2>💾 Sauvegarde de mes données</h2>
+
+    <p>Conserve une copie de toutes tes heures travaillées.</p>
+
+    <button id="exporter">📥 Exporter mes données</button>
+
+    <p>Récupérer une sauvegarde précédente :</p>
+
+    <input type="file" id="importer" accept=".json">
+<p id="messageSauvegarde" class="muted"></p>
+</section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const stockage = "monOrganisationDates";
+let donnees = JSON.parse(localStorage.getItem(stockage) || "{}");
+
+function dateLocale(date) {
+ return date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0")+"-"+String(date.getDate()).padStart(2,"0");
+}
+
+function duree(debut,fin) {
+ if(!debut || !fin) return 0;
+ const [h1,m1]=debut.split(":").map(Number);
+ const [h2,m2]=fin.split(":").map(Number);
+ let n=h2*60+m2-(h1*60+m1);
+ return n<0?n+1440:n;
+}
+
+function format(n) {
+ return Math.floor(n/60)+" h "+String(n%60).padStart(2,"0");
+}
+
+function calculer() {
+    const travail = duree($("d1").value, $("f1").value)
+        + duree($("d2").value, $("f2").value);
+
+    const pause = Math.max(0, Number($("pause").value) || 0);
+    const extra = Math.max(0, Number($("extra").value) || 0);
+
+    const total = Math.max(0, travail - pause + extra);
+
+    $("total").textContent = format(total);
+    return total;
+}
+
+
+function dateSelectionnee() {
+    return $("dateTravail").value;
+}
+
+function lundiDe(date) {
+    const d = new Date(date + "T12:00:00");
+    const jour = d.getDay();
+    d.setDate(d.getDate() + (jour === 0 ? -6 : 1 - jour));
+    return d;
+}
+
+function charger() {
+    const date = dateSelectionnee();
+    if (!date) return;
+
+    const x = donnees[date];
+
+    $("d1").value = x ? x.d1 : "06:00";
+    $("f1").value = x ? x.f1 : "10:00";
+    $("d2").value = x ? x.d2 : "14:00";
+    $("f2").value = x ? x.f2 : "16:30";
+    $("pause").value = x ? x.pause : 0;
+$("extra").value = x ? (x.extra || 0) : 0;
+$("motif").value = x ? (x.motif || "") : "";
+    const d = new Date(date + "T12:00:00");
+
+    $("nomJour").textContent = d.toLocaleDateString("fr-FR", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric"
+    });
+
+    $("message").textContent = x
+        ? "Journée déjà enregistrée."
+        : "Nouvelle journée à enregistrer.";
+
+    calculer();
+    afficherSemaine();
+}
+
+function afficherSemaine() {
+    const date = dateSelectionnee();
+    if (!date) return;
+
+    const lundi = lundiDe(date);
+    const dimanche = new Date(lundi);
+    dimanche.setDate(lundi.getDate() + 6);
+
+    $("periode").textContent =
+        "Du " + lundi.toLocaleDateString("fr-FR") +
+        " au " + dimanche.toLocaleDateString("fr-FR");
+
+    let somme = 0;
+    let lignes = "";
+
+    for (let i = 0; i < 7; i++) {
+        const d = new Date(lundi);
+        d.setDate(lundi.getDate() + i);
+
+        const cle = dateLocale(d);
+        const x = donnees[cle];
+
+        const nom = d.toLocaleDateString("fr-FR", {
+            weekday: "long",
+            day: "numeric",
+            month: "short"
+        });
+
+        if (x) {
+            somme += Number(x.total) || 0;
+
+        lignes += "<div class='day'>" + nom +
+    " : <b>" + format(x.total) + "</b>" +
+    (x.motif ? "<div class='muted'>Intervention : " + x.motif + "</div>" : "") +
+    "<button class='btn-modifier' onclick=\"modifierJour('" + cle + "')\">Modifier</button> " +
+    "<button class='btn-supprimer' onclick=\"supprimerJour('" + cle + "')\">Supprimer</button>" +
+    "</div>";
+        } else {
+            lignes += "<div class='day muted'>" +
+                nom + " : Non enregistré</div>";
+        }
+    }
+
+    $("semaine").textContent = format(somme);
+    $("tableauSemaine").textContent = format(somme);
+
+const objectif = Number($("objectifHebdo").value) * 60;
+
+$("ecart").textContent = somme >= objectif
+    ? "Objectif atteint ! " + format(somme - objectif) + " en plus."
+    : "Il reste " + format(objectif - somme) + " pour atteindre l'objectif.";
+    $("heuresEnPlus").textContent =
+    format(Math.max(0, somme - objectif));
+    $("historique").innerHTML = lignes;
+}
+   function modifierJour(date) {
+    $("dateTravail").value = date;
+    charger();
+    $("message").textContent = "Modifie les horaires puis clique sur Enregistrer.";
+    window.scrollTo(0, 0);
+}
+
+function supprimerJour(date) {
+    if (!confirm("Voulez-vous vraiment supprimer cette journée ?")) {
+        return;
+    }
+
+    delete donnees[date];
+
+    localStorage.setItem(stockage, JSON.stringify(donnees));
+
+    afficherSemaine();
+    afficherMois();
+    afficherAnnee();
+
+    $("message").textContent = "Journée supprimée avec succès !";
+}
+$("enregistrer").addEventListener("click",()=>{
+ const date=dateSelectionnee();
+ if(!date)return;
+
+ donnees[date]={
+  d1:$("d1").value,
+  f1:$("f1").value,
+  d2:$("d2").value,
+  f2:$("f2").value,
+  pause:$("pause").value,
+  extra: $("extra").value,
+motif: $("motif").value,
+  total:calculer()
+ };
+
+ localStorage.setItem(stockage,JSON.stringify(donnees));
+ afficherAnnee();
+ $("message").textContent="Journée enregistrée avec succès !";
+afficherSemaine();
+afficherMois();
+});
+
+$("dateTravail").addEventListener("change",charger);
+const objectifHebdo = $("objectifHebdo");
+
+objectifHebdo.value = localStorage.getItem("objectifHebdo") || "50";
+
+objectifHebdo.addEventListener("input", () => {
+    localStorage.setItem("objectifHebdo", objectifHebdo.value);
+    afficherSemaine();
+    afficherMois();
+    afficherAnnee();
+});
+["d1","f1","d2","f2","pause","extra"].forEach(id=>{
+ $(id).addEventListener("input",calculer);
+});
+
+
+function afficherMois() {
+    const mois = $("moisChoisi").value;
+let somme = 0;
+let semaines = {};
+let semainesDuMois = {};
+let jours = 0;
+let totalExtra = 0;
+let detailsExtra = {};
+    Object.keys(donnees).forEach(date => {
+        const d = new Date(date + "T12:00:00");
+const lundi = lundiDe(date);
+const cleSemaine = dateLocale(lundi);
+
+semaines[cleSemaine] = (semaines[cleSemaine] || 0)
+    + (Number(donnees[date].total) || 0);
+        if (date.startsWith(mois)) {
+            semainesDuMois[cleSemaine] = true;
+            somme += Number(donnees[date].total) || 0;
+            jours++;
+   const minutesExtra = Number(donnees[date].extra) || 0;
+totalExtra += minutesExtra;
+
+if (minutesExtra > 0) {
+    const motif = (donnees[date].motif || "Autres").trim() || "Autres";
+    detailsExtra[motif] = (detailsExtra[motif] || 0) + minutesExtra;
+}
+        }
+    });
+
+    $("totalMois").textContent = format(somme);
+    const objectif = Number($("objectifHebdo").value) * 60;
+let heuresPlus = 0;
+
+Object.keys(semainesDuMois).forEach(semaine => {
+    heuresPlus += Math.max(0, semaines[semaine] - objectif);
+});
+
+$("heuresPlusMois").textContent = format(heuresPlus);
+    $("totalExtraMois").textContent = format(totalExtra);
+    $("detailExtraMois").innerHTML =
+    Object.keys(detailsExtra).length
+        ? Object.keys(detailsExtra).map(motif =>
+            "<p><b>" + motif + "</b> : " +
+            format(detailsExtra[motif]) + "</p>"
+        ).join("")
+        : "Aucune intervention enregistrée.";
+    $("tableauMois").textContent = format(somme);
+    $("tableauJours").textContent = jours;
+    $("joursMois").textContent = jours;
+    $("bilanMois").textContent =
+        jours + " journée(s) enregistrée(s) ce mois-ci.";
+}
+
+
+function afficherAnnee() {
+    const annee = String($("anneeChoisie").value);
+    let somme = 0;
+    let jours = 0;
+    let totalExtra = 0;
+    let semaines = {};
+    let semainesDeAnnee = {};
+    let detailsExtra = {};
+    let detail = "";
+    let valeurs = [];
+
+    // Calcul des totaux par mois
+    for (let m = 1; m <= 12; m++) {
+        const mois = annee + "-" + String(m).padStart(2, "0");
+        let totalMois = 0;
+
+        Object.keys(donnees).forEach(date => {
+            if (date.startsWith(mois)) {
+                totalMois += Number(donnees[date].total) || 0;
+            }
+        });
+
+        somme += totalMois;
+
+        detail += "<p>" +
+            new Date(Number(annee), m - 1, 1)
+            .toLocaleDateString("fr-FR", {month:"long"}) +
+            " : " + format(totalMois) + "</p>";
+
+        valeurs.push({
+            mois: new Date(Number(annee), m - 1, 1)
+                .toLocaleDateString("fr-FR", {month:"short"}),
+            total: totalMois
+        });
+    }
+
+    // Calcul des heures par semaine
+    Object.keys(donnees).forEach(date => {
+        const lundi = lundiDe(date);
+        const cleSemaine = dateLocale(lundi);
+
+        semaines[cleSemaine] = (semaines[cleSemaine] || 0)
+            + (Number(donnees[date].total) || 0);
+
+        if (date.startsWith(annee + "-")) {
+            semainesDeAnnee[cleSemaine] = true;
+        }
+    });
+
+    // Calcul des interventions exceptionnelles
+    Object.keys(donnees).forEach(date => {
+        if (date.startsWith(annee + "-")) {
+            const minutesExtra = Number(donnees[date].extra) || 0;
+            totalExtra += minutesExtra;
+
+            if (minutesExtra > 0) {
+                const motif = (donnees[date].motif || "Autres").trim() || "Autres";
+                detailsExtra[motif] = (detailsExtra[motif] || 0) + minutesExtra;
+            }
+        }
+    });
+
+    // Calcul du nombre de jours
+    jours = Object.keys(donnees)
+        .filter(date => date.startsWith(annee + "-")).length;
+
+    // Calcul des heures au-dessus de l'objectif
+    const objectif = Number($("objectifHebdo").value) * 60;
+    let heuresPlus = 0;
+
+    Object.keys(semainesDeAnnee).forEach(semaine => {
+        heuresPlus += Math.max(0, semaines[semaine] - objectif);
+    });
+$("heuresPlusAnnee").textContent = format(heuresPlus);
+    $("totalAnnee").textContent = format(somme);
+    $("totalExtraAnnee").textContent = format(totalExtra);
+    $("detailExtraAnnee").innerHTML =
+        Object.keys(detailsExtra).length
+            ? Object.keys(detailsExtra).map(motif =>
+                "<p><b>" + motif + "</b> : " +
+                format(detailsExtra[motif]) + "</p>"
+            ).join("")
+            : "Aucune intervention enregistrée.";
+
+    $("joursAnnee").textContent = jours;
+    $("detailAnnee").innerHTML = detail;
+
+    const maximum = Math.max(...valeurs.map(v => v.total), 1);
+
+    $("graphiqueAnnee").innerHTML = valeurs.map(v => `
+        <div style="margin:10px 0;">
+            <div style="display:flex;justify-content:space-between;">
+                <span>${v.mois}</span>
+                <strong>${format(v.total)}</strong>
+            </div>
+            <div style="background:#ddd;height:14px;border-radius:8px;overflow:hidden;">
+                <div style="background:#3984d6;height:14px;width:${v.total / maximum * 100}%;border-radius:8px;"></div>
+            </div>
+        </div>
+    `).join("");
+}
+
+
+$("moisChoisi").value = dateLocale(new Date()).slice(0,7);
+$("moisChoisi").addEventListener("change", afficherMois);
+
+$("anneeChoisie").value = new Date().getFullYear();
+$("anneeChoisie").addEventListener("change", afficherAnnee);
+
+$("dateTravail").value = dateLocale(new Date());
+charger();
+afficherSemaine();
+afficherMois();
+afficherAnnee();
+
+
+
+$("exporter").addEventListener("click", () => {
+    const sauvegarde = JSON.stringify(donnees, null, 2);
+    const fichier = new Blob([sauvegarde], {
+        type: "application/json"
+    });
+
+    const url = URL.createObjectURL(fichier);
+    const lien = document.createElement("a");
+
+    lien.href = url;
+    lien.download = "sauvegarde-heures.json";
+    document.body.appendChild(lien);
+    lien.click();
+    document.body.removeChild(lien);
+
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    $("messageSauvegarde").textContent = "Exportation terminée.";
+});
+
+$("importer").addEventListener("change", event => {
+    const fichier = event.target.files[0];
+
+    if (!fichier) return;
+
+    if (!confirm("Remplacer tes données actuelles par cette sauvegarde ?")) {
+        event.target.value = "";
+        return;
+    }
+
+    const lecteur = new FileReader();
+
+    lecteur.onload = () => {
+        try {
+            const contenu = JSON.parse(lecteur.result);
+
+            if (!contenu || typeof contenu !== "object" || Array.isArray(contenu)) {
+                throw new Error("Fichier invalide");
+            }
+
+            donnees = contenu;
+            localStorage.setItem(stockage, JSON.stringify(donnees));
+
+            charger();
+            afficherSemaine();
+            afficherMois();
+            afficherAnnee();
+
+            $("messageSauvegarde").textContent = "Sauvegarde restaurée avec succès !";
+        } catch (erreur) {
+            $("messageSauvegarde").textContent = "Erreur : " + erreur.message;
+        }
+
+        event.target.value = "";
+    };
+
+    lecteur.onerror = () => {
+        $("messageSauvegarde").textContent = "Erreur pendant la lecture du fichier.";
+    };
+
+    lecteur.readAsText(fichier);
+});
+
+
+</script>
+</body>
+</html>
