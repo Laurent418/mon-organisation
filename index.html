@@ -169,6 +169,7 @@ button:hover {
         font-size: 24px;
     }
 }
+[hidden] { display: none !important; }
 </style>
 </head>
 <body>
@@ -177,7 +178,33 @@ button:hover {
 <p>Suivi de mes heures • Organisation • Bilans</p>
 </header>
 
-<main>
+<main id="zoneConnexion">
+<section class="card">
+<h2>🔐 Connexion à Mon Organisation</h2>
+<p>Connecte-toi avec l'adresse e-mail et le mot de passe créés dans Supabase.</p>
+<form id="formConnexion">
+<label for="emailConnexion">Adresse e-mail</label>
+<input type="email" id="emailConnexion" autocomplete="username" required>
+<label for="motDePasseConnexion">Mot de passe</label>
+<input type="password" id="motDePasseConnexion" autocomplete="current-password" required>
+<button type="submit" id="boutonConnexion">Se connecter</button>
+</form>
+<p id="messageConnexion" class="muted" aria-live="polite"></p>
+</section>
+</main>
+
+<div id="zoneApplication" hidden>
+<section class="card" style="max-width:900px;margin:20px auto 0;padding:16px 20px;">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+<div>
+<strong>Compte connecté</strong>
+<div id="utilisateurConnecte" class="muted"></div>
+</div>
+<button type="button" id="boutonDeconnexion">Se déconnecter</button>
+</div>
+<p id="etatSynchronisation" class="muted" aria-live="polite">Synchronisation prête.</p>
+</section>
+<main id="application">
     <section class="card">
     <h2>📌 Mon tableau de bord</h2>
     
@@ -319,11 +346,143 @@ button:hover {
 <p id="messageSauvegarde" class="muted"></p>
 </section>
 </main>
+</div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const $ = id => document.getElementById(id);
 const stockage = "monOrganisationDates";
 let donnees = JSON.parse(localStorage.getItem(stockage) || "{}");
+
+// Connexion sécurisée à Supabase : la clé publishable peut être utilisée dans l'application.
+const SUPABASE_URL = "https://wifxcxnqyldnbkhqyfrs.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_a1bvaVCIQtyBUXGkTbPSeg_KYRAWU4e";
+const clientSupabase = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_PUBLISHABLE_KEY
+);
+let utilisateurConnecte = null;
+
+function afficherEtatSync(message) {
+    $("etatSynchronisation").textContent = message;
+}
+
+async function enregistrerDansCloud(utilisateur, contenu) {
+    const { error } = await clientSupabase
+        .from("heures_travail")
+        .upsert({
+            user_id: utilisateur.id,
+            donnees: contenu,
+            updated_at: new Date().toISOString()
+        }, { onConflict: "user_id" });
+
+    if (error) throw error;
+}
+
+async function synchroniserDonnees() {
+    if (!utilisateurConnecte) return;
+    afficherEtatSync("Enregistrement des heures dans le cloud…");
+    try {
+        await enregistrerDansCloud(utilisateurConnecte, donnees);
+        afficherEtatSync("✓ Heures synchronisées avec Supabase.");
+    } catch (erreur) {
+        afficherEtatSync("⚠ Données conservées sur cet appareil, mais synchronisation impossible : " + erreur.message);
+    }
+}
+
+async function ouvrirSession(utilisateur) {
+    $("messageConnexion").textContent = "Connexion réussie. Récupération de tes heures…";
+    afficherEtatSync("Récupération des données…");
+
+    const donneesLocales = { ...donnees };
+    const { data: ligneCloud, error } = await clientSupabase
+        .from("heures_travail")
+        .select("donnees")
+        .eq("user_id", utilisateur.id)
+        .maybeSingle();
+
+    if (error) {
+        throw error;
+    }
+
+    let donneesFusionnees;
+    if (ligneCloud && ligneCloud.donnees && typeof ligneCloud.donnees === "object" && !Array.isArray(ligneCloud.donnees)) {
+        // Le cloud reste prioritaire en cas de doublon ; les dates uniquement locales sont ajoutées.
+        donneesFusionnees = { ...donneesLocales, ...ligneCloud.donnees };
+        const datesLocalesAajouter = Object.keys(donneesLocales)
+            .filter(date => !Object.prototype.hasOwnProperty.call(ligneCloud.donnees, date));
+
+        if (datesLocalesAajouter.length > 0) {
+            await enregistrerDansCloud(utilisateur, donneesFusionnees);
+        }
+    } else {
+        // Première connexion : transfert des heures déjà enregistrées sur le Mac.
+        donneesFusionnees = donneesLocales;
+        await enregistrerDansCloud(utilisateur, donneesFusionnees);
+    }
+
+    donnees = donneesFusionnees;
+    localStorage.setItem(stockage, JSON.stringify(donnees));
+    utilisateurConnecte = utilisateur;
+
+    $("zoneConnexion").hidden = true;
+    $("zoneApplication").hidden = false;
+    $("utilisateurConnecte").textContent = utilisateur.email || "Compte connecté";
+    $("messageConnexion").textContent = "";
+
+    $("dateTravail").value = dateLocale(new Date());
+    charger();
+    afficherSemaine();
+    afficherMois();
+    afficherAnnee();
+    afficherEtatSync("✓ Données chargées et synchronisées.");
+}
+
+$("formConnexion").addEventListener("submit", async event => {
+    event.preventDefault();
+    const bouton = $("boutonConnexion");
+    bouton.disabled = true;
+    $("messageConnexion").textContent = "Connexion en cours…";
+
+    try {
+        const { data, error } = await clientSupabase.auth.signInWithPassword({
+            email: $("emailConnexion").value.trim(),
+            password: $("motDePasseConnexion").value
+        });
+        if (error) throw error;
+        await ouvrirSession(data.user);
+    } catch (erreur) {
+        $("messageConnexion").textContent = "Connexion impossible : " + erreur.message;
+    } finally {
+        bouton.disabled = false;
+    }
+});
+
+$("boutonDeconnexion").addEventListener("click", async () => {
+    const { error } = await clientSupabase.auth.signOut();
+    if (error) {
+        afficherEtatSync("Erreur de déconnexion : " + error.message);
+        return;
+    }
+    utilisateurConnecte = null;
+    $("zoneApplication").hidden = true;
+    $("zoneConnexion").hidden = false;
+    $("motDePasseConnexion").value = "";
+    $("messageConnexion").textContent = "Tu es déconnecté. Tes données restent sauvegardées.";
+});
+
+async function verifierSessionExistante() {
+    try {
+        const { data, error } = await clientSupabase.auth.getSession();
+        if (error) throw error;
+        if (data.session) {
+            await ouvrirSession(data.session.user);
+        }
+    } catch (erreur) {
+        $("messageConnexion").textContent = "Impossible de récupérer la session : " + erreur.message;
+    }
+}
+
 
 function dateLocale(date) {
  return date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0")+"-"+String(date.getDate()).padStart(2,"0");
@@ -466,6 +625,7 @@ function supprimerJour(date) {
     delete donnees[date];
 
     localStorage.setItem(stockage, JSON.stringify(donnees));
+    synchroniserDonnees();
 
     afficherSemaine();
     afficherMois();
@@ -489,6 +649,7 @@ motif: $("motif").value,
  };
 
  localStorage.setItem(stockage,JSON.stringify(donnees));
+ synchroniserDonnees();
  afficherAnnee();
  $("message").textContent="Journée enregistrée avec succès !";
 afficherSemaine();
@@ -674,11 +835,7 @@ $("moisChoisi").addEventListener("change", afficherMois);
 $("anneeChoisie").value = new Date().getFullYear();
 $("anneeChoisie").addEventListener("change", afficherAnnee);
 
-$("dateTravail").value = dateLocale(new Date());
-charger();
-afficherSemaine();
-afficherMois();
-afficherAnnee();
+verifierSessionExistante();
 
 
 
@@ -723,6 +880,7 @@ $("importer").addEventListener("change", event => {
 
             donnees = contenu;
             localStorage.setItem(stockage, JSON.stringify(donnees));
+            synchroniserDonnees();
 
             charger();
             afficherSemaine();
