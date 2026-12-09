@@ -1,4 +1,5 @@
 
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -21,9 +22,25 @@ body {
 header {
     background: linear-gradient(135deg, #172b4d, #2764d8);
     color: white;
-    padding: 38px 25px;
+    padding: 30px 25px;
     box-shadow: 0 4px 15px rgba(0,0,0,0.12);
     border-radius: 0 0 18px 18px;
+}
+.header-top { max-width: 900px; margin: 0 auto; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+#boutonMonCompte { margin: 0; white-space: nowrap; flex-shrink: 0; }
+.account-panel { max-width: 900px; margin: 18px auto 0; padding: 20px 22px; background: #fff; color: #24324a; border: 1px solid #e5eaf2; border-radius: 18px; box-shadow: 0 4px 15px rgba(0,0,0,0.12); }
+.account-panel-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.account-panel #boutonDeconnexion { margin: 0; }
+.account-panel .muted { font-size: 15px; }
+@media(max-width:500px) {
+    header { padding: 24px 16px; }
+    .header-top { align-items: center; gap: 8px; }
+    header h1 { font-size: 23px; }
+    header p { font-size: 12px; }
+    #boutonMonCompte { padding: 9px 10px; font-size: 12px; }
+    .account-panel { margin: 14px 12px 0; padding: 16px; }
+    .account-panel-top { align-items: flex-start; }
+    .account-panel #boutonDeconnexion { width: 100%; }
 }
 
 header h1 {
@@ -248,8 +265,23 @@ button:hover {
 </head>
 <body>
 <header>
-<h1>Mon Organisation</h1>
-<p>Suivi de mes heures • Organisation • Bilans</p>
+<div class="header-top">
+    <div>
+        <h1>Mon Organisation</h1>
+        <p>Suivi de mes heures • Organisation • Bilans</p>
+    </div>
+    <button type="button" id="boutonMonCompte" hidden aria-expanded="false" aria-controls="panneauCompte">Mon compte</button>
+</div>
+<section id="panneauCompte" class="account-panel" hidden>
+    <div class="account-panel-top">
+        <div>
+            <strong>Compte connecté</strong>
+            <div id="utilisateurConnecte" class="muted"></div>
+        </div>
+        <button type="button" id="boutonDeconnexion">Se déconnecter</button>
+    </div>
+    <p id="etatSynchronisation" class="muted" aria-live="polite">Synchronisation prête.</p>
+</section>
 </header>
 
 <main id="zoneConnexion">
@@ -268,16 +300,6 @@ button:hover {
 </main>
 
 <div id="zoneApplication" hidden>
-<section class="card" style="max-width:900px;margin:20px auto 0;padding:16px 20px;">
-<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
-<div>
-<strong>Compte connecté</strong>
-<div id="utilisateurConnecte" class="muted"></div>
-</div>
-<button type="button" id="boutonDeconnexion">Se déconnecter</button>
-</div>
-<p id="etatSynchronisation" class="muted" aria-live="polite">Synchronisation prête.</p>
-</section>
 <nav class="navigation" aria-label="Navigation principale">
     <button type="button" class="active" data-rubrique="tableau" aria-current="page" title="Mon tableau de bord"><span class="nav-icon">📌</span><span class="nav-label">Tableau</span></button>
     <button type="button" data-rubrique="heures" aria-current="false" title="Mes heures de travail"><span class="nav-icon">⏱️</span><span class="nav-label">Heures</span></button>
@@ -528,6 +550,9 @@ async function ouvrirSession(utilisateur) {
 
     $("zoneConnexion").hidden = true;
     $("zoneApplication").hidden = false;
+    $("boutonMonCompte").hidden = false;
+    $("panneauCompte").hidden = true;
+    $("boutonMonCompte").setAttribute("aria-expanded", "false");
     afficherRubrique("tableau");
     $("utilisateurConnecte").textContent = utilisateur.email || "Compte connecté";
     $("messageConnexion").textContent = "";
@@ -560,6 +585,12 @@ $("formConnexion").addEventListener("submit", async event => {
     }
 });
 
+$("boutonMonCompte").addEventListener("click", () => {
+    const panneau = $("panneauCompte");
+    panneau.hidden = !panneau.hidden;
+    $("boutonMonCompte").setAttribute("aria-expanded", String(!panneau.hidden));
+});
+
 $("boutonDeconnexion").addEventListener("click", async () => {
     const { error } = await clientSupabase.auth.signOut();
     if (error) {
@@ -568,6 +599,9 @@ $("boutonDeconnexion").addEventListener("click", async () => {
     }
     utilisateurConnecte = null;
     $("zoneApplication").hidden = true;
+    $("boutonMonCompte").hidden = true;
+    $("panneauCompte").hidden = true;
+    $("boutonMonCompte").setAttribute("aria-expanded", "false");
     $("zoneConnexion").hidden = false;
     $("motDePasseConnexion").value = "";
     $("messageConnexion").textContent = "Tu es déconnecté. Tes données restent sauvegardées.";
